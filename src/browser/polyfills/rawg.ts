@@ -54,9 +54,20 @@ function handleRawgRequest(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Response | null {
+  if (
+    typeof input === "string" &&
+    !input.startsWith("https://") &&
+    !input.startsWith("http://")
+  ) {
+    return null;
+  }
+  const baseUrl =
+    typeof globalThis.location?.href === "string"
+      ? globalThis.location.href
+      : "https://api.rawg.io";
   const url =
     typeof input === "string"
-      ? new URL(input, "https://api.rawg.io")
+      ? new URL(input, baseUrl)
       : input instanceof URL
         ? input
         : new URL(input.url);

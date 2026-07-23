@@ -2,6 +2,7 @@ import React from "react";
 import { Rect } from "react-tela";
 import { COLORS } from "../lib/colors";
 import { ListElement, type ListElementModel } from "./ListElement";
+import { useSpringNumber } from "../animation";
 
 interface ListProps {
   x: number;
@@ -30,7 +31,18 @@ export function List({
   onItemTouchStart,
   onItemMouseEnter,
 }: ListProps) {
-  const visibleItems = items.slice(scrollOffset, scrollOffset + visibleCount);
+  const animatedOffset = useSpringNumber(scrollOffset, {
+    stiffness: 320,
+    damping: 36,
+    precision: 0.001,
+  });
+  const firstVisibleIndex = Math.floor(animatedOffset);
+  const firstRenderIndex = Math.max(0, firstVisibleIndex - 1);
+  const lastRenderIndex = Math.min(
+    items.length,
+    Math.ceil(animatedOffset + visibleCount) + 1,
+  );
+  const visibleItems = items.slice(firstRenderIndex, lastRenderIndex);
 
   const showScrollbar = items.length > visibleCount;
   const listHeight = rowHeight * visibleCount;
@@ -40,14 +52,14 @@ export function List({
   );
   const scrollbarThumbY =
     top +
-    (scrollOffset / Math.max(1, items.length - visibleCount)) *
+    (animatedOffset / Math.max(1, items.length - visibleCount)) *
       (listHeight - scrollbarThumbHeight);
 
   return (
     <>
       {visibleItems.map((item, i) => {
-        const absoluteIndex = scrollOffset + i;
-        const rowY = top + i * rowHeight;
+        const absoluteIndex = firstRenderIndex + i;
+        const rowY = top + (absoluteIndex - animatedOffset) * rowHeight;
         return (
           <ListElement
             key={item.id}

@@ -16,6 +16,7 @@ import { Modal, type ModalAction } from "../components/Modal";
 import { HEADER_LAYOUT, HeaderLayout } from "../layouts/HeaderLayout";
 import { COLORS } from "../lib/colors";
 import { ImagePreview } from "./ImagePreview";
+import { useSpringNumber } from "../animation";
 
 const GRID_COLS = 5;
 
@@ -192,6 +193,11 @@ interface AlbumPageProps {
 export function AlbumPage({ onClose }: AlbumPageProps) {
   const { photos, ready, removePhotoAt } = useAlbumThumbnails();
   const [scrollRowOffset, setScrollRowOffset] = useState(0);
+  const animatedScrollRowOffset = useSpringNumber(scrollRowOffset, {
+    stiffness: 320,
+    damping: 36,
+    precision: 0.001,
+  });
   const [highlightedIndex, setHighlightedIndex] = useState(HIGHLIGHT_NONE);
   const [focusArea, setFocusArea] = useState<AlbumFocusArea>("grid");
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
@@ -692,7 +698,7 @@ export function AlbumPage({ onClose }: AlbumPageProps) {
   const scrollbarThumbY =
     layout && layout.maxScrollRow > 0
       ? contentTop +
-        (scrollRowOffset / layout.maxScrollRow) *
+        (animatedScrollRowOffset / layout.maxScrollRow) *
           (scrollbarTrackH - scrollbarThumbH)
       : contentTop;
 
@@ -739,15 +745,16 @@ export function AlbumPage({ onClose }: AlbumPageProps) {
           const row = Math.floor(index / GRID_COLS);
           const col = index % GRID_COLS;
           if (
-            row < scrollRowOffset ||
-            row >= scrollRowOffset + layout.visibleRows
+            row < Math.floor(animatedScrollRowOffset) - 1 ||
+            row >= Math.ceil(animatedScrollRowOffset + layout.visibleRows) + 1
           ) {
             return null;
           }
 
           const { gutter, cellW, rowH, rowStride } = layout;
           const x = PANEL_X + col * (cellW + gutter);
-          const y = contentTop + (row - scrollRowOffset) * rowStride;
+          const y =
+            contentTop + (row - animatedScrollRowOffset) * rowStride;
 
           const isHighlighted =
             focusArea === "grid" &&

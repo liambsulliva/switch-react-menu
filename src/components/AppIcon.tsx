@@ -1,6 +1,7 @@
 import React from "react";
 import { Image, Text, Rect } from "react-tela";
 import { COLORS } from "../lib/colors";
+import { useSpringNumber } from "../animation";
 
 export const APP_ICON_SELECTED_FOCUS_SCALE = 1.08;
 const SELECTED_ICON_SCALE = APP_ICON_SELECTED_FOCUS_SCALE;
@@ -52,21 +53,27 @@ export function AppIcon({
   titleMaxChars = 17,
   showLastPlayedEyebrow = false,
 }: AppIconProps) {
-  const scale = isSelected ? SELECTED_ICON_SCALE : 1;
+  const focusProgress = useSpringNumber(isSelected ? 1 : 0, {
+    stiffness: 360,
+    damping: 30,
+    precision: 0.002,
+    initialValue: isSelected ? 1 : 0,
+  });
+  const scale = 1 + (SELECTED_ICON_SCALE - 1) * focusProgress;
   const drawW = width * scale;
   const drawH = height * scale;
   const drawX = x + (width - drawW) / 2;
   const drawY =
-    isSelected && focusVerticalAlign === "top"
+    focusProgress > 0 && focusVerticalAlign === "top"
       ? y
-      : isSelected && focusVerticalAlign === "bottom"
+      : focusProgress > 0 && focusVerticalAlign === "bottom"
         ? y + height - drawH
         : y;
 
   const iconBottom = y + height;
   const selectionPad = 5;
   const focusFrame =
-    isSelected
+    focusProgress > 0.001
       ? {
           x: drawX - selectionPad,
           y: drawY - selectionPad,
@@ -74,9 +81,8 @@ export function AppIcon({
           h: drawH + selectionPad * 2,
         }
       : null;
-  const eyebrowX = (focusFrame?.x ?? drawX) - (isSelected ? 3 : 0);
-  const eyebrowY = (focusFrame?.y ?? drawY) - (isSelected ? 3 : 0);
-  
+  const eyebrowX = (focusFrame?.x ?? drawX) - focusProgress * 3;
+  const eyebrowY = (focusFrame?.y ?? drawY) - focusProgress * 3;
 
   return (
     <>
@@ -104,6 +110,7 @@ export function AppIcon({
               fill="none"
               stroke={COLORS.gray[0]}
               lineWidth={5}
+              alpha={focusProgress}
             />
           )}
           <Image

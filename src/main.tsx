@@ -1,6 +1,10 @@
 import React from "react";
 import { render } from "react-tela/render";
 import { App } from "./App";
+import {
+  createWebGLTelaSurface,
+  TelaPath2D,
+} from "./rendering/webgl";
 
 async function loadFonts() {
   const regularFontData =
@@ -16,7 +20,13 @@ async function loadFonts() {
 
 async function bootstrap() {
   await loadFonts();
-  render(<App />, screen as unknown as Parameters<typeof render>[1]);
+  const surface = createWebGLTelaSurface(screen);
+  const root = render(<App />, surface.canvas, {
+    Path2D: TelaPath2D as unknown as NonNullable<
+      Parameters<typeof render>[2]
+    >["Path2D"],
+  });
+  surface.attach(root);
 }
 
 void bootstrap();

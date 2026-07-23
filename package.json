@@ -12,6 +12,8 @@
     "preview": "vite build && vite preview",
     "build:browser": "vite build",
     "build:pages": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "copy-assets": "mkdir -p romfs && cp -r public/* romfs/",
     "build:switch": "npm run copy-assets && esbuild --bundle --sourcemap --sources-content=false --target=es2022 --format=esm src/main.tsx --outfile=romfs/main.js",
     "build": "npm run build:switch",
@@ -20,15 +22,17 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@nx.js/nro": "^0.0.70",
-    "@nx.js/nsp": "^0.0.70",
-    "@nx.js/runtime": "^0.0.70",
     "@nx.js/constants": "^0.4.0",
+    "@nx.js/nro": "^1.0.0-beta.6",
+    "@nx.js/nsp": "^1.0.0-beta.6",
+    "@nx.js/runtime": "^1.0.0-beta.6",
     "@types/node": "^22.12.0",
     "@types/react": "^18.2.56",
     "@vitejs/plugin-react": "^6.0.1",
     "esbuild": "^0.27.3",
-    "vite": "^8.0.10"
+    "typescript": "^7.0.2",
+    "vite": "^8.0.10",
+    "vitest": "^4.1.10"
   },
   "dependencies": {
     "react": "^18.2.0",

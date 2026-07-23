@@ -8,7 +8,7 @@ A minimalist home menu for the Nintendo Switch, built with React. This project r
 
 - Clean, minimalist interface for launching Switch applications
 - Two home layouts: a horizontal **grid view** (default) and a scrollable **compact list view**
-- Smooth horizontal scrolling through installed titles with L/R page jumps and prev/next navigation
+- Frame-time-independent spring scrolling through installed titles with L/R page jumps and prev/next navigation
 - Gamepad support with shoulder buttons, D-pad/stick navigation, and held-input repeat
 - Touch screen support for selecting titles and tapping on-screen controls
 - Custom font integration (Source Sans Pro)
@@ -39,6 +39,7 @@ A minimalist home menu for the Nintendo Switch, built with React. This project r
 - TypeScript
 - [nx.js](https://github.com/TooTallNate/nx.js) (Nintendo Switch JavaScript runtime)
 - [react-tela](https://github.com/TooTallNate/react-tela) (canvas rendering library)
+- WebGL2 screen renderer with batched geometry and cached image/text textures
 - ESBuild (for NRO/NSP bundle)
 - Vite (for browser preview)
 
@@ -93,6 +94,10 @@ A minimalist home menu for the Nintendo Switch, built with React. This project r
 npm i
 ```
 
+The app requires the matching nx.js `1.0.0-beta.6` (or newer) runtime and
+NRO/NSP packager releases because the screen is initialized with
+`screen.getContext("webgl2")`.
+
 2. Build the project (application bundle stored in /romfs/)
 
 ```bash
@@ -127,6 +132,7 @@ npm run preview         # build + preview the static bundle
 ### How it works
 
 - `index.html` mounts a single `<canvas id="screen">` with a 1280x720 drawing buffer (the Switch's native resolution), CSS-scaled to fit the window it's running in.
+- `src/rendering/webgl/` provides the same WebGL2 renderer in browser and Switch builds. It exposes the Canvas2D-shaped subset required by react-tela, but batches the resulting shapes, images, and cached text surfaces into GPU draw calls; the screen itself never acquires a 2D context.
 - `src/browser/main.tsx` is the browser entry. It installs polyfills for the nx.js globals _before_ dynamically importing `App.tsx`, so app code runs in a sandbox of sorts.
 - The polyfills (in `src/browser/polyfills/`) cover everything this project touches:
   | Polyfill | Replaces | Notes |

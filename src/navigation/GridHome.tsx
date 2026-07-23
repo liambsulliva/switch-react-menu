@@ -68,6 +68,7 @@ import {
   getHashTagCompletionSuffix,
   peelTrailingCommittedHashTags,
 } from "../lib/searchTagQuery";
+import { useSpringNumber, useTweenNumber } from "../animation";
 
 const GRID_GAP = 48;
 const GRID_ICON_SIZE = 256;
@@ -133,7 +134,6 @@ export function GridHome({
     useState<HeroSplashInlineSubFocus>("content");
   const [heroTrailerIndex, setHeroTrailerIndex] = useState(0);
   const [heroActionIndex, setHeroActionIndex] = useState(0);
-  const [heroPanT, setHeroPanT] = useState(0);
   const [cornerIconSrc, setCornerIconSrc] = useState<string | null>(null);
   const [settingsCogDefaultSrc, setSettingsCogDefaultSrc] = useState<
     string | null
@@ -251,6 +251,11 @@ export function GridHome({
     appCount > 0 ? (appsForGrid[selectedIndex] ?? null) : null;
   const heroSplashInlineActive =
     heroSplashOnGridEnabled && heroSplashInlineOpen && selectedApp !== null;
+  const heroPanT = useTweenNumber(heroSplashInlineActive ? 1 : 0, {
+    durationMs: 520,
+    easing: easeOutDetailEntrance,
+    initialValue: 0,
+  });
 
   const searchLayoutActive =
     focusArea === "searchInput" && !heroSplashInlineActive;
@@ -486,24 +491,6 @@ export function GridHome({
   }, [heroTrailerCount]);
 
   useEffect(() => {
-    if (!heroSplashInlineActive) {
-      setHeroPanT(0);
-      return;
-    }
-    setHeroPanT(0);
-    const t0 = performance.now();
-    const durationMs = 520;
-    let raf = 0;
-    const step = (now: number) => {
-      const linearT = Math.min(1, (now - t0) / durationMs);
-      setHeroPanT(easeOutDetailEntrance(linearT));
-      if (linearT < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [heroSplashInlineActive]);
-
-  useEffect(() => {
     if (!heroSplashInlineActive) return;
     if (focusArea === "search" || focusArea === "searchInput") {
       setFocusArea("apps");
@@ -659,7 +646,12 @@ export function GridHome({
   const selectedCenterX = selectedIndex * (iconW + GRID_GAP) + iconW / 2;
   const idealScrollX = selectedCenterX - gridViewportWidth / 2;
   const maxScrollX = Math.max(0, totalRowWidth - gridViewportWidth);
-  const scrollX = Math.max(0, Math.min(idealScrollX, maxScrollX));
+  const scrollXTarget = Math.max(0, Math.min(idealScrollX, maxScrollX));
+  const scrollX = useSpringNumber(scrollXTarget, {
+    stiffness: 300,
+    damping: 34,
+    precision: 0.05,
+  });
 
   if (showAlbum) {
     return <AlbumPage onClose={() => setShowAlbum(false)} />;

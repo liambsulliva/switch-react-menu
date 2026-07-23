@@ -17,17 +17,34 @@ async function bootstrap(): Promise<void> {
 
   // Dynamically import everything AFTER the polyfills
   // This makes react-tela comfortable with rendering to the DOM instead of the OG runtime
-  const [{ default: React }, { render }, { App }] = await Promise.all([
+  const [
+    { default: React },
+    { render },
+    { App },
+    { createWebGLTelaSurface, TelaPath2D },
+  ] = await Promise.all([
     import("react"),
     import("react-tela/render"),
     import("../App"),
+    import("../rendering/webgl"),
   ]);
 
   await loadFonts();
 
-  render(
-    React.createElement(App),
-    screen as unknown as Parameters<typeof render>[1],
+  const surface = createWebGLTelaSurface(screen);
+  const root = render(React.createElement(App), surface.canvas, {
+    Path2D: TelaPath2D as unknown as NonNullable<
+      Parameters<typeof render>[2]
+    >["Path2D"],
+  });
+  const detach = surface.attach(root);
+  globalThis.addEventListener(
+    "beforeunload",
+    () => {
+      detach();
+      surface.dispose();
+    },
+    { once: true },
   );
 }
 

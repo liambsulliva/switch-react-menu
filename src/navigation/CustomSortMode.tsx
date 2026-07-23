@@ -9,6 +9,7 @@ import {
 } from "../settings/hiddenGamesStore";
 import { List } from "../components/List";
 import type { ListElementModel } from "../components/ListElement";
+import { useSpringNumber } from "../animation";
 
 interface CustomSortModeProps {
   apps: Switch.Application[];
@@ -196,6 +197,25 @@ export function CustomSortMode({
   );
 
   const appCount = orderedApps.length;
+  const gridViewportWidth = panelWidth - GRID_SIDE_MARGIN * 2;
+  const totalGridWidth =
+    appCount > 0
+      ? appCount * (GRID_ICON_SIZE + GRID_GAP) - GRID_GAP
+      : 0;
+  const gridScrollTarget = Math.max(
+    0,
+    Math.min(
+      selectedIndex * (GRID_ICON_SIZE + GRID_GAP) +
+        GRID_ICON_SIZE / 2 -
+        gridViewportWidth / 2,
+      Math.max(0, totalGridWidth - gridViewportWidth),
+    ),
+  );
+  const animatedGridScroll = useSpringNumber(compact ? 0 : gridScrollTarget, {
+    stiffness: 300,
+    damping: 34,
+    precision: 0.05,
+  });
 
   const finalizeSave = () => {
     if (saveInFlightRef.current) return;
@@ -435,15 +455,9 @@ export function CustomSortMode({
     const iconW = GRID_ICON_SIZE;
     const iconH = GRID_ICON_SIZE;
     const iconBaseY = HEADER_HEIGHT + (listHeight - iconH) / 2;
-    const totalRowWidth = appCount * (iconW + GRID_GAP) - GRID_GAP;
     const gridViewportX = PADDING_X + GRID_SIDE_MARGIN;
-    const gridViewportWidth = panelWidth - GRID_SIDE_MARGIN * 2;
     const gridViewportRight = gridViewportX + gridViewportWidth;
-
-    const selectedCenterX = selectedIndex * (iconW + GRID_GAP) + iconW / 2;
-    const idealScrollX = selectedCenterX - gridViewportWidth / 2;
-    const maxScrollX = Math.max(0, totalRowWidth - gridViewportWidth);
-    const scrollX = Math.max(0, Math.min(idealScrollX, maxScrollX));
+    const scrollX = animatedGridScroll;
 
     const legendText = isHolding
       ? "A  Drop      B / −  Cancel Move"

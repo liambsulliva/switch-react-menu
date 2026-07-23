@@ -22,6 +22,7 @@ import {
   persistRichDetailsAfterBootstrap,
   setInstalledRichMatch,
 } from "../lib/richDetailsStore";
+import { useSpringNumber } from "../animation";
 
 export type RichEditorForm = {
   name: string;
@@ -205,6 +206,11 @@ export function EditApp({
 
   const [focusIndex, setFocusIndex] = useState(0);
   const [scrollOffset, setScrollOffset] = useState(0);
+  const animatedScrollOffset = useSpringNumber(scrollOffset, {
+    stiffness: 320,
+    damping: 36,
+    precision: 0.001,
+  });
   const [focusArea, setFocusArea] = useState<"fields" | "back">("fields");
   const [editingField, setEditingField] = useState<RichEditorFieldKey | null>(
     null,
@@ -256,7 +262,8 @@ export function EditApp({
   );
   const scrollbarThumbY =
     EDITOR_LIST_TOP +
-    (scrollOffset / Math.max(1, EDITOR_ROW_COUNT - EDITOR_VISIBLE_ROWS)) *
+    (animatedScrollOffset /
+      Math.max(1, EDITOR_ROW_COUNT - EDITOR_VISIBLE_ROWS)) *
       (EDITOR_VIEWPORT_H - scrollbarThumbHeight);
 
   const commitSave = useCallback(async () => {
@@ -507,10 +514,24 @@ export function EditApp({
           : "A  Edit field / Save      B / −  Back"
       }
     >
-      {Array.from({ length: EDITOR_VISIBLE_ROWS }, (_, vi) => {
-        const absoluteIndex = scrollOffset + vi;
+      {Array.from(
+        {
+          length:
+            Math.min(
+              EDITOR_ROW_COUNT,
+              Math.ceil(animatedScrollOffset + EDITOR_VISIBLE_ROWS) + 1,
+            ) - Math.max(0, Math.floor(animatedScrollOffset) - 1),
+        },
+        (_, vi) => {
+        const firstRenderIndex = Math.max(
+          0,
+          Math.floor(animatedScrollOffset) - 1,
+        );
+        const absoluteIndex = firstRenderIndex + vi;
         if (absoluteIndex > SAVE_FOCUS_INDEX) return null;
-        const rowY = EDITOR_LIST_TOP + vi * EDITOR_ROW_H;
+        const rowY =
+          EDITOR_LIST_TOP +
+          (absoluteIndex - animatedScrollOffset) * EDITOR_ROW_H;
 
         if (absoluteIndex < FIELD_KEYS.length) {
           const rowKey = FIELD_KEYS[absoluteIndex]!;

@@ -2,6 +2,7 @@ import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Rect, Text } from "react-tela";
 import { Button } from "@nx.js/constants";
 import { COLORS } from "../lib/colors";
+import { easeInOutCubic, useTweenNumber } from "../animation";
 
 const PANEL_PAD = 32;
 const OVERLAY_ALPHA = 0.72;
@@ -52,12 +53,23 @@ export function Modal({
   maxPanelHeight = 520,
   initialActionIndex = 0,
 }: ModalProps) {
+  const [present, setPresent] = useState(visible);
+  const transition = useTweenNumber(visible ? 1 : 0, {
+    durationMs: 180,
+    easing: easeInOutCubic,
+    initialValue: 0,
+  });
   const [selectedIndex, setSelectedIndex] = useState(0);
   const selectedRef = useRef(0);
   const actionsRef = useRef(actions);
 
   selectedRef.current = selectedIndex;
   actionsRef.current = actions;
+
+  useEffect(() => {
+    if (visible) setPresent(true);
+    else if (transition <= 0.001) setPresent(false);
+  }, [visible, transition]);
 
   useEffect(() => {
     if (!visible) return;
@@ -134,9 +146,11 @@ export function Modal({
     return { panelW, panelH };
   }, [maxPanelWidth, maxPanelHeight]);
 
-  if (!visible) return null;
+  if (!present) return null;
 
-  const { panelW, panelH } = panelSize;
+  const scale = 0.97 + transition * 0.03;
+  const panelW = panelSize.panelW * scale;
+  const panelH = panelSize.panelH * scale;
   const panelX = (screen.width - panelW) / 2;
   const panelY = (screen.height - panelH) / 2;
 
@@ -170,7 +184,7 @@ export function Modal({
         y={0}
         width={screen.width}
         height={screen.height}
-        fill={`rgba(0,0,0,${OVERLAY_ALPHA})`}
+        fill={`rgba(0,0,0,${OVERLAY_ALPHA * transition})`}
         onTouchStart={closeOnBackdropPress ? onClose : undefined}
       />
       <Rect
@@ -181,6 +195,7 @@ export function Modal({
         fill={COLORS.gray[900]}
         stroke={COLORS.gray[600]}
         lineWidth={2}
+        alpha={transition}
         onTouchStart={() => {}}
       />
       <Text
@@ -190,6 +205,7 @@ export function Modal({
         fontSize={24}
         fontFamily="SourceSansPro-Bold"
         textBaseline="top"
+        alpha={transition}
       >
         {title}
       </Text>
@@ -201,6 +217,7 @@ export function Modal({
           fontSize={20}
           fontFamily="SourceSansPro-Regular"
           textBaseline="top"
+          alpha={transition}
         >
           {descText.trim()}
         </Text>
@@ -225,6 +242,7 @@ export function Modal({
         fontFamily="SourceSansPro-Regular"
         textAlign="center"
         textBaseline="middle"
+        alpha={transition}
       >
         {hasActions ? "A Confirm   B / − Cancel" : "B / − Close"}
       </Text>

@@ -1,7 +1,8 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Image, Rect, Text } from "react-tela";
 import { Button } from "@nx.js/constants";
 import { COLORS } from "../lib/colors";
+import { easeInOutCubic, useTweenNumber } from "../animation";
 
 const PREVIEW_ASPECT = 16 / 9;
 const OVERLAY_ALPHA = 0.82;
@@ -34,6 +35,18 @@ export function ImagePreview({
   onClose,
   suspendGamepad = false,
 }: ImagePreviewProps) {
+  const [present, setPresent] = useState(visible);
+  const transition = useTweenNumber(visible ? 1 : 0, {
+    durationMs: 180,
+    easing: easeInOutCubic,
+    initialValue: 0,
+  });
+
+  useEffect(() => {
+    if (visible) setPresent(true);
+    else if (transition <= 0.001) setPresent(false);
+  }, [visible, transition]);
+
   useEffect(() => {
     if (!visible) return;
 
@@ -140,7 +153,7 @@ export function ImagePreview({
     suspendGamepad,
   ]);
 
-  if (!visible) return null;
+  if (!present) return null;
 
   const maxW = screen.width - MARGIN * 2;
   const maxH = screen.height - MARGIN * 2;
@@ -150,6 +163,9 @@ export function ImagePreview({
     imgH = maxH;
     imgW = imgH * PREVIEW_ASPECT;
   }
+  const scale = 0.97 + transition * 0.03;
+  imgW *= scale;
+  imgH *= scale;
   const imgX = (screen.width - imgW) / 2;
   const imgY = (screen.height - imgH) / 2;
 
@@ -160,10 +176,17 @@ export function ImagePreview({
         y={0}
         width={screen.width}
         height={screen.height}
-        fill={`rgba(0,0,0,${OVERLAY_ALPHA})`}
+        fill={`rgba(0,0,0,${OVERLAY_ALPHA * transition})`}
       />
       {src ? (
-        <Image src={src} x={imgX} y={imgY} width={imgW} height={imgH} />
+        <Image
+          src={src}
+          x={imgX}
+          y={imgY}
+          width={imgW}
+          height={imgH}
+          alpha={transition}
+        />
       ) : placeholderSrc ? (
         <Image
           src={placeholderSrc}
@@ -171,6 +194,7 @@ export function ImagePreview({
           y={imgY}
           width={imgW}
           height={imgH}
+          alpha={transition}
         />
       ) : (
         <Rect
