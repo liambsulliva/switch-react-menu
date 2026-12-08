@@ -12,6 +12,7 @@
     "preview": "vite build && vite preview",
     "build:browser": "vite build",
     "build:pages": "vite build",
+    "build:vercel": "VITE_RAWG_PROXY_BASE=/api/rawg vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "copy-assets": "mkdir -p romfs && cp -r public/* romfs/",
